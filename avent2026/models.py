@@ -93,7 +93,12 @@ class Hint(models.Model):
 
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE, related_name="hints")
     number = models.PositiveSmallIntegerField("Numéro", default=1)
-    text = models.TextField("Indice")
+    text = models.TextField(
+        "Indice", blank=True, help_text="Facultatif si un média est joint. HTML autorisé.")
+    image = models.FileField(
+        "Image ou vidéo", upload_to="avent2026/indices/", blank=True, validators=[validate_media],
+        help_text="Facultatif. Mêmes formats et limites que le média de l'énoncé (image < 200 Ko idéalement).",
+    )
     cost = models.PositiveIntegerField("Coût (points)", null=True, blank=True,
                                        help_text="Laisser vide pour la valeur par défaut.")
 
@@ -105,6 +110,14 @@ class Hint(models.Model):
 
     def __str__(self):
         return f"{self.puzzle} — indice {self.number}"
+
+    @property
+    def is_video(self):
+        return bool(self.image) and os.path.splitext(self.image.name)[1].lower() in VIDEO_EXTENSIONS
+
+    def clean(self):
+        if not self.text.strip() and not self.image:
+            raise ValidationError("Ajoutez un texte ou une image/vidéo : l'indice serait vide.")
 
 
 class Attempt(models.Model):

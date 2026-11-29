@@ -180,6 +180,11 @@ a.day.is-done:hover { background: #e6b653; }
   border-radius: 0 var(--r-ctrl) var(--r-ctrl) 0; font-size: .9375rem;
 }
 .hint small { display: block; font-size: .8125rem; color: var(--brume); }
+/* Image ou vidéo d'un indice : pleine largeur du bloc, un clic agrandit l'image */
+.hint__figure { display: block; margin: .5rem 0; cursor: zoom-in; }
+.hint__media { display: block; width: 100%; max-width: 100%; height: auto; margin: .5rem 0; border-radius: var(--r-ctrl); }
+.hint__figure .hint__media { margin: 0; }
+video.hint__media { max-height: 60vh; background: #000; }
 .aside-block form { margin: 0; }
 .hint-form .help { margin-top: .5rem; }
 .after { margin: .75rem 0 0; padding: 0; list-style: none; font-size: .9375rem; }
