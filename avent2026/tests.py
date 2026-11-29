@@ -889,6 +889,23 @@ class PuzzleMediaTests(TestCase):
         self.assertContains(r, "Qui suis-je ?")
         self.assertNotContains(r, "<video")
 
+    def test_hint_with_image_only_is_valid_and_shown_once_revealed(self):
+        from django.core.exceptions import ValidationError
+        p = self.make(text="Énoncé")
+        p.save()
+        empty = Hint(puzzle=p, number=1)
+        with self.assertRaises(ValidationError):
+            empty.full_clean()
+        h = Hint(puzzle=p, number=1)
+        h.image.name = "avent2026/indices/i.webp"
+        h.full_clean()
+        h.save()
+        with at(24):
+            url = reverse("avent2026:puzzle", args=[p.id])
+            self.assertNotContains(self.client.get(url), "indices/i.webp")  # pas avant la révélation
+            self.client.post(reverse("avent2026:hint", args=[p.id]))
+            self.assertContains(self.client.get(url), 'src="/media/avent2026/indices/i.webp"')
+
     def test_text_only_page_has_no_media(self):
         r = self.page(self.make(text="Juste du texte"))
         self.assertContains(r, "Juste du texte")

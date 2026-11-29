@@ -112,7 +112,10 @@
     <section class="aside-block nuit" aria-labelledby="indices">
       <div class="ciel" aria-hidden="true"></div>
       <h2 id="indices"><svg class="ic" aria-hidden="true"><use href="#ic-ampoule"/></svg>Indices</h2>
-      {% for h in revealed_hints %}<p class="hint"><small><svg class="ic" aria-hidden="true"><use href="#ic-ampoule"/></svg>Indice {{ h.number }}</small>{{ h.text|safe }}</p>{% endfor %}
+      {% for h in revealed_hints %}<div class="hint"><small><svg class="ic" aria-hidden="true"><use href="#ic-ampoule"/></svg>Indice {{ h.number }}</small>
+        {% if h.is_video %}<video class="hint__media" controls playsinline preload="metadata" src="{{ h.image.url }}"></video>
+        {% elif h.image %}<a class="hint__figure" href="{{ h.image.url }}" target="_blank" rel="noopener" aria-label="Agrandir l'image de l'indice {{ h.number }}, elle s'ouvre dans un nouvel onglet"><img class="hint__media" src="{{ h.image.url }}" alt="Indice {{ h.number }}" loading="lazy"></a>{% endif %}
+        {{ h.text|safe }}</div>{% endfor %}
       {% if not solved and next_hint %}
         <form method="post" action="{% url 'avent2026:hint' puzzle.id %}" class="hint-form"
               data-confirm="Révéler l'indice {{ next_hint.number }} ? Cela coûte {{ next_hint.display_cost }} points{% if competitive and not revealed_hints %} et fait perdre le bonus « sans indice »{% endif %}.">{% csrf_token %}
