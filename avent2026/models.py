@@ -36,6 +36,26 @@ class Puzzle(models.Model):
     KINDS = [(ENIGME, "Énigme"), (DEVINETTE, "Devinette")]
 
     kind = models.CharField(max_length=10, choices=KINDS)
+    # Catégories des devinettes : (clé, libellé) regroupés par famille (optgroup dans l'admin).
+    CATEGORIES = [
+        ("Personnage", [
+            ("personnage_reel", "Réel"),
+            ("personnage_fictif", "Fictif"),
+            ("personnage_mort_vivant", "Mort ou vivant"),
+        ]),
+        ("Divertissement", [
+            ("film", "Film"),
+            ("serie", "Série"),
+            ("emission_tv", "Émission de TV"),
+            ("chanson", "Chanson"),
+        ]),
+        ("Vie quotidienne", [
+            ("objet", "Objet de la vie quotidienne"),
+        ]),
+    ]
+    category = models.CharField(
+        "Catégorie", max_length=24, choices=CATEGORIES, blank=True,
+        help_text="Devinettes seulement : affichée au joueur au-dessus de l'énoncé.")
     day = models.PositiveSmallIntegerField(
         "Jour", help_text="Jour du mois, de 1 à 24. Énigmes : 1, 2, 5, 9, 12, 16, 19 ou 23 (un verrou chacune).")
     title = models.CharField("Titre", max_length=120)
@@ -73,6 +93,14 @@ class Puzzle(models.Model):
 
     def __str__(self):
         return f"J{self.day} {self.get_kind_display()} — {self.title}"
+
+    @property
+    def category_group(self):
+        """Famille de la catégorie (« Personnage », « Divertissement »…), ou chaîne vide."""
+        for group, choices in self.CATEGORIES:
+            if any(key == self.category for key, _ in choices):
+                return group
+        return ""
 
     @property
     def is_video(self):

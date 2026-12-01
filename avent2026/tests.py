@@ -150,6 +150,21 @@ class FlowTests(TestCase):
             self.user.save()
             self.assertContains(self.client.get(reverse("avent2026:home")), admin_url)
 
+    def test_devinette_shows_its_category(self):
+        self.devinette.category = "serie"
+        self.devinette.save()
+        self.enigme.category = "serie"  # ignorée : seules les devinettes affichent une catégorie
+        self.enigme.save()
+        with at(1):
+            r = self.client.get(reverse("avent2026:puzzle", args=[self.devinette.id]))
+            self.assertContains(r, "Divertissement")
+            self.assertContains(r, "<strong>Série</strong>")
+            self.assertNotContains(self.client.get(reverse("avent2026:puzzle", args=[self.enigme.id])), "Divertissement")
+        self.devinette.category = ""
+        self.devinette.save()
+        with at(1):
+            self.assertNotContains(self.client.get(reverse("avent2026:puzzle", args=[self.devinette.id])), "puzzle__category\"")
+
     def test_unlocked_day_one(self):
         day2 = Puzzle.objects.create(kind="enigme", day=2, title="E2", text="?", answers="x")
         with at(1):
