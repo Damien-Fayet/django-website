@@ -10,8 +10,8 @@ class HintInline(admin.TabularInline):
 
 @admin.register(Puzzle)
 class PuzzleAdmin(admin.ModelAdmin):
-    list_display = ("day", "kind", "title")
-    list_filter = ("kind", "day")
+    list_display = ("day", "kind", "title", "category")
+    list_filter = ("kind", "category", "day")
     inlines = [HintInline]
 
 
