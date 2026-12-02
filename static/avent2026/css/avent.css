@@ -224,9 +224,10 @@ video.hint__media { max-height: 60vh; background: #000; }
 .categories__title { margin: 0 0 .4rem; font-size: .8125rem; letter-spacing: .04em; text-transform: uppercase; }
 .categories dl { display: grid; gap: .4rem; margin: 0; }
 .categories__group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.categories dt { min-width: 8.5rem; font-weight: 600; color: var(--encre); }
+.categories dt { min-width: 8.5rem; padding: .15rem .65rem; border-radius: 99px; font-weight: 600; color: var(--encre); }
 .categories dd { margin: 0; padding: .15rem .65rem; border: 1px solid var(--filet); border-radius: 99px; background: var(--papier); }
-.categories dd.categories__current { border-color: var(--sapin); background: var(--sapin); font-weight: 600; color: #fff; }
+.categories__group--current dt { background: var(--sapin); color: #fff; }
+.categories__group--current dd { border-color: var(--sapin); color: var(--sapin); font-weight: 600; }
 .puzzle__line { margin: .6rem 0 0; font-size: .9375rem; color: var(--brume); }
 .puzzle__head .other-track { margin: .9rem 0 0; }
 /* Lien vers l'autre puzzle du jour : une pastille cliquable, pour qu'on voie qu'on peut passer de l'une à l'autre */
