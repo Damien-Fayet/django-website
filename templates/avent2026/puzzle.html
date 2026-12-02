@@ -79,7 +79,7 @@
         </video>
       </figure>
       {% elif puzzle.image %}
-      <a class="statement__figure" href="{{ puzzle.image.url }}" target="_blank" rel="noopener" aria-label="Agrandir l'image, elle s'ouvre dans un nouvel onglet">
+      <a class="statement__figure" href="{{ puzzle.image.url }}" target="_blank" rel="noopener" aria-label="Agrandir l'image">
         <img src="{{ puzzle.image.url }}" alt="" loading="lazy">
         <span class="statement__zoom" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4.5 4.5M6.5 4.5v4M4.5 6.5h4"/></svg>
@@ -128,7 +128,7 @@
       <h2 id="indices"><svg class="ic" aria-hidden="true"><use href="#ic-ampoule"/></svg>Indices</h2>
       {% for h in revealed_hints %}<div class="hint"><small><svg class="ic" aria-hidden="true"><use href="#ic-ampoule"/></svg>Indice {{ h.number }}</small>
         {% if h.is_video %}<video class="hint__media" controls playsinline preload="metadata" src="{{ h.image.url }}"></video>
-        {% elif h.image %}<a class="hint__figure" href="{{ h.image.url }}" target="_blank" rel="noopener" aria-label="Agrandir l'image de l'indice {{ h.number }}, elle s'ouvre dans un nouvel onglet"><img class="hint__media" src="{{ h.image.url }}" alt="Indice {{ h.number }}" loading="lazy"></a>{% endif %}
+        {% elif h.image %}<a class="hint__figure" href="{{ h.image.url }}" target="_blank" rel="noopener" aria-label="Agrandir l'image de l'indice {{ h.number }}"><img class="hint__media" src="{{ h.image.url }}" alt="Indice {{ h.number }}" loading="lazy"></a>{% endif %}
         {{ h.text|safe }}</div>{% endfor %}
       {% if not solved and next_hint %}
         <form method="post" action="{% url 'avent2026:hint' puzzle.id %}" class="hint-form"
@@ -153,7 +153,7 @@
 </div>
 
 <script>
-  // Les images placées dans l'énoncé (HTML de l'admin) s'ouvrent aussi en grand dans un nouvel onglet.
+  // Les images placées dans l'énoncé (HTML de l'admin) s'agrandissent aussi (zoom.js).
   document.querySelectorAll('.statement img').forEach(function (img) {
     if (img.closest('a')) return;
     var a = document.createElement('a');
@@ -161,7 +161,7 @@
     a.href = img.currentSrc || img.src;
     a.target = '_blank';
     a.rel = 'noopener';
-    a.setAttribute('aria-label', "Agrandir l'image, elle s'ouvre dans un nouvel onglet");
+    a.setAttribute('aria-label', "Agrandir l'image");
     img.parentNode.insertBefore(a, img);
     a.appendChild(img);
   });
@@ -180,4 +180,5 @@
 })();
 </script>
 <script src="{% static 'avent2026/js/popup.js' %}" defer></script>
+<script src="{% static 'avent2026/js/zoom.js' %}" defer></script>
 {% endblock %}
