@@ -901,6 +901,7 @@ class PuzzleMediaTests(TestCase):
         self.assertFalse(p.is_video)
         r = self.page(p)
         self.assertContains(r, "statement__figure")
+        self.assertContains(r, "avent2026/js/zoom.js")  # agrandie sur la page, pas dans un autre onglet
         self.assertContains(r, "Qui suis-je ?")
         self.assertNotContains(r, "<video")
 
