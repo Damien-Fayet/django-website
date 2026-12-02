@@ -37,14 +37,14 @@
       </div>
       <h1>{{ puzzle.title }}</h1>
       {% if puzzle.kind == "devinette" %}
-      {# Toutes les catégories possibles ; celle de la devinette, si elle est renseignée, est mise en avant. #}
+      {# Toutes les catégories possibles ; la famille de la devinette, si elle est renseignée, est mise en avant. #}
       <div class="categories">
         <p class="categories__title">Les catégories</p>
         <dl>
-          {% for group, choices in puzzle.CATEGORIES %}
-          <div class="categories__group">
-            <dt>{{ group }}</dt>
-            {% for key, label in choices %}<dd{% if key == puzzle.category %} class="categories__current"{% endif %}>{{ label }}{% if key == puzzle.category %}<span class="visually-hidden"> (catégorie de cette devinette)</span>{% endif %}</dd>{% endfor %}
+          {% for key, group, examples in puzzle.CATEGORIES %}
+          <div class="categories__group{% if key == puzzle.category %} categories__group--current{% endif %}">
+            <dt>{{ group }}{% if key == puzzle.category %}<span class="visually-hidden"> (catégorie de cette devinette)</span>{% endif %}</dt>
+            {% for label in examples %}<dd>{{ label }}</dd>{% endfor %}
           </div>
           {% endfor %}
         </dl>

@@ -36,26 +36,16 @@ class Puzzle(models.Model):
     KINDS = [(ENIGME, "Énigme"), (DEVINETTE, "Devinette")]
 
     kind = models.CharField(max_length=10, choices=KINDS)
-    # Catégories des devinettes : (clé, libellé) regroupés par famille (optgroup dans l'admin).
+    # Catégories des devinettes : (clé, famille, sous-catégories données en exemple au joueur).
+    # Dans l'admin, on ne choisit que la famille.
     CATEGORIES = [
-        ("Personnage", [
-            ("personnage_reel", "Réel"),
-            ("personnage_fictif", "Fictif"),
-            ("personnage_mort_vivant", "Mort ou vivant"),
-        ]),
-        ("Divertissement", [
-            ("film", "Film"),
-            ("serie", "Série"),
-            ("emission_tv", "Émission de TV"),
-            ("chanson", "Chanson"),
-        ]),
-        ("Vie quotidienne", [
-            ("objet", "Objet de la vie quotidienne"),
-        ]),
+        ("personnage", "Personnage", ["Réel", "Fictif", "Mort ou vivant"]),
+        ("divertissement", "Divertissement", ["Film", "Série", "Émission de TV", "Chanson"]),
+        ("vie_quotidienne", "Vie quotidienne", ["Objet de la vie quotidienne"]),
     ]
     category = models.CharField(
-        "Catégorie", max_length=24, choices=CATEGORIES, blank=True,
-        help_text="Devinettes seulement : affichée au joueur au-dessus de l'énoncé.")
+        "Catégorie", max_length=24, blank=True, choices=[(key, label) for key, label, _ in CATEGORIES],
+        help_text="Devinettes seulement : mise en avant au joueur sur la page.")
     day = models.PositiveSmallIntegerField(
         "Jour", help_text="Jour du mois, de 1 à 24. Énigmes : 1, 2, 5, 9, 12, 16, 19 ou 23 (un verrou chacune).")
     title = models.CharField("Titre", max_length=120)
