@@ -95,14 +95,6 @@ class Puzzle(models.Model):
         return f"J{self.day} {self.get_kind_display()} — {self.title}"
 
     @property
-    def category_group(self):
-        """Famille de la catégorie (« Personnage », « Divertissement »…), ou chaîne vide."""
-        for group, choices in self.CATEGORIES:
-            if any(key == self.category for key, _ in choices):
-                return group
-        return ""
-
-    @property
     def is_video(self):
         """Vrai si le média joint est une vidéo (sinon, c'est une image ou rien)."""
         return bool(self.image) and os.path.splitext(self.image.name)[1].lower() in VIDEO_EXTENSIONS

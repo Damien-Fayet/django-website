@@ -36,7 +36,20 @@
         {% endif %}
       </div>
       <h1>{{ puzzle.title }}</h1>
-      {% if puzzle.kind == "devinette" and puzzle.category %}<p class="puzzle__category"><span class="puzzle__category-label">Catégorie</span> {{ puzzle.category_group }} <span aria-hidden="true">›</span> <strong>{{ puzzle.get_category_display }}</strong></p>{% endif %}
+      {% if puzzle.kind == "devinette" %}
+      {# Toutes les catégories possibles ; celle de la devinette, si elle est renseignée, est mise en avant. #}
+      <div class="categories">
+        <p class="categories__title">Les catégories</p>
+        <dl>
+          {% for group, choices in puzzle.CATEGORIES %}
+          <div class="categories__group">
+            <dt>{{ group }}</dt>
+            {% for key, label in choices %}<dd{% if key == puzzle.category %} class="categories__current"{% endif %}>{{ label }}{% if key == puzzle.category %}<span class="visually-hidden"> (catégorie de cette devinette)</span>{% endif %}</dd>{% endfor %}
+          </div>
+          {% endfor %}
+        </dl>
+      </div>
+      {% endif %}
       {% if competitive and not solved and podium_open %}<p class="puzzle__line">Le podium est encore libre : les trois premiers à répondre juste gagnent un bonus.</p>{% endif %}
       {% if other %}
       <p class="other-track">

@@ -220,9 +220,13 @@ video.hint__media { max-height: 60vh; background: #000; }
 .puzzle__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; margin-bottom: .35rem; }
 .puzzle__head .puzzle__kind { margin: 0; font-weight: 500; color: var(--alarme); }
 .puzzle__head h1 { margin: 0; font-size: clamp(2rem, 1.3rem + 3vw, 3rem); font-weight: 600; line-height: 1.04; letter-spacing: -.03em; }
-.puzzle__category { display: inline-block; margin: .75rem 0 0; padding: .3rem .85rem; border: 1px solid var(--filet); border-radius: 99px; background: var(--papier); font-size: .9375rem; color: var(--brume); }
-.puzzle__category strong { font-weight: 600; color: var(--encre); }
-.puzzle__category-label { margin-right: .35rem; font-size: .8125rem; letter-spacing: .04em; text-transform: uppercase; }
+.categories { margin: .9rem 0 0; font-size: .875rem; color: var(--brume); }
+.categories__title { margin: 0 0 .4rem; font-size: .8125rem; letter-spacing: .04em; text-transform: uppercase; }
+.categories dl { display: grid; gap: .4rem; margin: 0; }
+.categories__group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.categories dt { min-width: 8.5rem; font-weight: 600; color: var(--encre); }
+.categories dd { margin: 0; padding: .15rem .65rem; border: 1px solid var(--filet); border-radius: 99px; background: var(--papier); }
+.categories dd.categories__current { border-color: var(--sapin); background: var(--sapin); font-weight: 600; color: #fff; }
 .puzzle__line { margin: .6rem 0 0; font-size: .9375rem; color: var(--brume); }
 .puzzle__head .other-track { margin: .9rem 0 0; }
 /* Lien vers l'autre puzzle du jour : une pastille cliquable, pour qu'on voie qu'on peut passer de l'une à l'autre */
