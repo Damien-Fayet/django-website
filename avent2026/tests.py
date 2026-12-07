@@ -1155,6 +1155,14 @@ class AuthPagesTests(TestCase):
         self.assertContains(self.client.get(reverse("avent2026:home")), mail)
         self.assertContains(self.client.get(reverse("avent2026:leaderboard")), mail)
 
+    def test_discord_link_is_in_every_footer(self):
+        discord = 'href="https://discord.gg/NuRvEctsy"'
+        for url in ("/", reverse("login"), reverse("signup"), reverse("mentions_legales")):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), discord)
+        self.client.force_login(User.objects.create_user("alice", password="pw"))
+        self.assertContains(self.client.get(reverse("avent2026:home")), discord)
+
     def test_festive_assets_exist(self):
         from django.contrib.staticfiles import finders
         for path in ("css/ciel.css", "js/etincelles.js", "avent2026/js/fete.js"):
