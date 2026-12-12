@@ -174,6 +174,7 @@ a:hover { color: var(--sapin-fonce); }
 /* ---- Pied de page -------------------------------------------------------- */
 .site-footer { border-top: 1px solid var(--filet); }
 .site-footer p { max-width: var(--page); margin: 0 auto; padding: 1.25rem 1rem; font-size: .875rem; color: var(--brume); }
+.discord-icone { width: 1.25em; height: .95em; margin-right: .3em; vertical-align: -.1em; }
 
 /* ==========================================================================
    Pages publiques
