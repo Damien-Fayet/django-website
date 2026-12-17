@@ -7,9 +7,10 @@ from avent2026.models import Attempt, Hint, Puzzle, Submission
 
 class Command(BaseCommand):
     help = (
-        "Après une erreur dans les réponses acceptées d'un puzzle (corrigées depuis dans l'admin) : retire des "
-        "erreurs des joueurs les réponses qui étaient en fait justes, et recalcule les points de ceux qui ont "
-        "résolu. Sans --appliquer, n'écrit rien (simulation). Peut être relancée sans risque."
+        "Après une erreur dans les réponses acceptées d'un puzzle (corrigées depuis dans l'admin) : rejoue la "
+        "chronologie du journal des réponses. Tout ce qui suit la première réponse qui aurait été juste (mauvaises "
+        "réponses, indices) n'aurait pas eu lieu : ces erreurs et ces indices ne comptent plus. Recalcule les points "
+        "de ceux qui ont résolu. Sans --appliquer, n'écrit rien (simulation). Peut être relancée sans risque."
     )
 
     def add_arguments(self, parser):
@@ -23,25 +24,38 @@ class Command(BaseCommand):
             raise CommandError(f"Puzzle {puzzle_id} introuvable.")
         self.stdout.write(f"{puzzle} — réponses acceptées actuellement : {puzzle.answers.splitlines()}")
 
-        # Mauvaises réponses du journal que les réponses acceptées d'aujourd'hui auraient validées, par joueur.
-        fausses = {}
-        faux_total = {}
-        for sub in Submission.objects.filter(puzzle=puzzle, correct=False).select_related("user"):
-            faux_total[sub.user_id] = faux_total.get(sub.user_id, 0) + 1
-            if scoring.is_correct(puzzle, sub.answer):
-                fausses.setdefault(sub.user_id, []).append(sub.answer)
-        if not fausses:
+        # Pour chaque joueur : moment de sa première réponse juste (selon les réponses d'aujourd'hui) et nombre de
+        # réponses réellement fausses envoyées avant ce moment.
+        premiere_juste = {}  # user_id -> (created_at, id)
+        subs = list(Submission.objects.filter(puzzle=puzzle).order_by("created_at", "id"))
+        for sub in subs:
+            if sub.user_id not in premiere_juste and scoring.is_correct(puzzle, sub.answer):
+                premiere_juste[sub.user_id] = (sub.created_at, sub.id)
+        erreurs_avant = {}
+        refusees = {}  # réponses justes refusées à tort, pour l'affichage
+        for sub in subs:
+            limite = premiere_juste.get(sub.user_id)
+            if limite is None or (sub.created_at, sub.id) >= limite:
+                if limite is not None and not sub.correct and scoring.is_correct(puzzle, sub.answer):
+                    refusees.setdefault(sub.user_id, []).append(sub.answer)
+                continue
+            if not sub.correct:
+                erreurs_avant[sub.user_id] = erreurs_avant.get(sub.user_id, 0) + 1
+        # Les joueurs concernés : au moins une réponse juste refusée à tort.
+        concernes = {sub.user_id for sub in subs if not sub.correct and scoring.is_correct(puzzle, sub.answer)}
+        if not concernes:
             self.stdout.write("Aucune réponse refusée à tort dans le journal : rien à faire.")
             return
 
         changes = 0
         with transaction.atomic():
-            for attempt in Attempt.objects.filter(puzzle=puzzle, user_id__in=fausses).select_related("user"):
-                # Erreurs réelles = réponses du journal toujours fausses. Jamais plus que le compteur actuel,
-                # pour ne rien faire monter si la progression a été remise à zéro depuis.
-                new_errors = min(attempt.errors, faux_total[attempt.user_id] - len(fausses[attempt.user_id]))
+            for attempt in Attempt.objects.filter(puzzle=puzzle, user_id__in=concernes).select_related("user"):
+                limite = premiere_juste[attempt.user_id][0]
+                # Jamais plus que le compteur actuel : on ne fait rien monter si la progression a été remise à zéro.
+                new_errors = min(attempt.errors, erreurs_avant.get(attempt.user_id, 0))
                 if attempt.solved:
-                    hints = list(Hint.objects.filter(puzzle=puzzle, reveals__user=attempt.user))
+                    hints = list(Hint.objects.filter(
+                        puzzle=puzzle, reveals__user=attempt.user, reveals__revealed_at__lt=limite))
                     new_points = scoring.compute_points(puzzle, hints, attempt.rank, new_errors)
                 else:
                     new_points = attempt.points
@@ -51,8 +65,7 @@ class Command(BaseCommand):
                 etat = "résolu" if attempt.solved else "pas encore résolu (peut réessayer)"
                 self.stdout.write(
                     f"  {attempt.user.username} : {etat}, erreurs {attempt.errors} → {new_errors}, "
-                    f"points {attempt.points} → {new_points} ({new_points - attempt.points:+d}) "
-                    f"[réponses justes refusées : {', '.join(map(repr, fausses[attempt.user_id]))}]"
+                    f"points {attempt.points} → {new_points} ({new_points - attempt.points:+d})"
                 )
                 if appliquer:
                     attempt.errors = new_errors
