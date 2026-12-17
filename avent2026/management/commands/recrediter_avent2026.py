@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from avent2026 import scoring
+from avent2026 import competition, scoring
 from avent2026.models import Attempt, Hint, Puzzle, Submission
 
 
@@ -10,7 +10,7 @@ class Command(BaseCommand):
         "Après une erreur dans les réponses acceptées d'un puzzle (corrigées depuis dans l'admin) : rejoue la "
         "chronologie du journal des réponses. Tout ce qui suit la première réponse qui aurait été juste (mauvaises "
         "réponses, indices) n'aurait pas eu lieu : ces erreurs et ces indices ne comptent plus. Recalcule les points "
-        "de ceux qui ont résolu. Sans --appliquer, n'écrit rien (simulation). Peut être relancée sans risque."
+        "de ceux qui ont résolu et valide le puzzle de ceux qui n'avaient pas réessayé. Sans --appliquer, n'écrit rien (simulation). Peut être relancée sans risque."
     )
 
     def add_arguments(self, parser):
@@ -53,16 +53,20 @@ class Command(BaseCommand):
                 limite = premiere_juste[attempt.user_id][0]
                 # Jamais plus que le compteur actuel : on ne fait rien monter si la progression a été remise à zéro.
                 new_errors = min(attempt.errors, erreurs_avant.get(attempt.user_id, 0))
-                if attempt.solved:
-                    hints = list(Hint.objects.filter(
-                        puzzle=puzzle, reveals__user=attempt.user, reveals__revealed_at__lt=limite))
-                    new_points = scoring.compute_points(puzzle, hints, attempt.rank, new_errors)
-                else:
-                    new_points = attempt.points
-                if new_errors == attempt.errors and new_points == attempt.points:
+                # Un joueur qui n'a pas réessayé après le refus est validé à l'heure de sa première réponse juste.
+                valide = not attempt.solved
+                solved_at = limite if valide else attempt.solved_at
+                hints = list(Hint.objects.filter(
+                    puzzle=puzzle, reveals__user=attempt.user, reveals__revealed_at__lt=limite))
+                rank = attempt.rank
+                if valide and puzzle.kind in scoring.BONUS_KINDS:
+                    attempt.solved_at = solved_at
+                    rank = competition.rank_of(attempt)
+                new_points = scoring.compute_points(puzzle, hints, rank, new_errors)
+                if new_errors == attempt.errors and new_points == attempt.points and not valide:
                     continue
                 changes += 1
-                etat = "résolu" if attempt.solved else "pas encore résolu (peut réessayer)"
+                etat = "VALIDÉ (n'avait pas réessayé)" if valide else "résolu"
                 self.stdout.write(
                     f"  {attempt.user.username} : {etat}, erreurs {attempt.errors} → {new_errors}, "
                     f"points {attempt.points} → {new_points} ({new_points - attempt.points:+d})"
@@ -70,6 +74,8 @@ class Command(BaseCommand):
                 if appliquer:
                     attempt.errors = new_errors
                     attempt.points = new_points
-                    attempt.save(update_fields=["errors", "points"])
+                    attempt.solved_at = solved_at
+                    attempt.rank = rank
+                    attempt.save(update_fields=["errors", "points", "solved_at", "rank"])
         verbe = "corrigés" if appliquer else "à corriger (simulation, relancer avec --appliquer)"
         self.stdout.write(self.style.SUCCESS(f"{changes} joueur(s) {verbe}."))

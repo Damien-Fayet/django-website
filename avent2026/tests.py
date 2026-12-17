@@ -1858,3 +1858,18 @@ class RecreditTests(TestCase):
         self._run("--appliquer")  # relance : aucun changement
         attempt.refresh_from_db()
         self.assertEqual(attempt.errors, 1)
+
+    def test_valide_ceux_qui_navaient_pas_reessaye(self):
+        for given in ["nul", "bon", "encore"]:
+            Submission.objects.create(user=self.user, puzzle=self.puzzle, answer=given, correct=False)
+        attempt = Attempt.objects.create(user=self.user, puzzle=self.puzzle, errors=3)
+        self.puzzle.answers = "bon"
+        self.puzzle.save()
+        self._run("--appliquer")
+        attempt.refresh_from_db()
+        self.assertTrue(attempt.solved)
+        self.assertEqual(attempt.errors, 1)
+        self.assertEqual(attempt.points, scoring.compute_points(self.puzzle, [], errors=1))
+        self._run("--appliquer")  # relance : inchangé
+        attempt.refresh_from_db()
+        self.assertEqual((attempt.errors, attempt.points), (1, scoring.compute_points(self.puzzle, [], errors=1)))
