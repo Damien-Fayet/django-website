@@ -1821,3 +1821,39 @@ class StatsTests(TestCase):
         r = self.client.get(self.url, {"vue": "general"})
         cards = {c["label"]: c["value"] for c in r.context["site"]["cards"]}
         self.assertEqual((cards["Actifs aujourd'hui"], cards["Actifs sur 7 jours"]), ("1", "2"))
+
+
+class RecreditTests(TestCase):
+    """Commande recrediter_avent2026 : points rendus après une erreur dans les réponses acceptées."""
+
+    def setUp(self):
+        self.puzzle = Puzzle.objects.create(kind="devinette", day=3, title="T", text="x", answers="faux")
+        self.user = User.objects.create_user("joueur", password="x")
+
+    def _run(self, *args):
+        from io import StringIO
+        from django.core.management import call_command
+        out = StringIO()
+        call_command("recrediter_avent2026", str(self.puzzle.id), *args, stdout=out)
+        return out.getvalue()
+
+    def test_recredit_idempotent(self):
+        # Le joueur a tapé « bon » (refusé à tort), puis « autre », puis « faux » (la réponse alors acceptée).
+        for given, ok in [("bon", False), ("autre", False), ("faux", True)]:
+            Submission.objects.create(user=self.user, puzzle=self.puzzle, answer=given, correct=ok)
+        attempt = Attempt.objects.create(user=self.user, puzzle=self.puzzle, errors=2, solved_at=timezone.now(),
+                                         points=scoring.compute_points(self.puzzle, [], errors=2))
+        self.puzzle.answers = "bon"  # correction dans l'admin
+        self.puzzle.save()
+
+        self.assertIn("simulation", self._run())
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.errors, 2)  # rien écrit sans --appliquer
+
+        self._run("--appliquer")
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.errors, 1)
+        self.assertEqual(attempt.points, scoring.compute_points(self.puzzle, [], errors=1))
+        self._run("--appliquer")  # relance : aucun changement
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.errors, 1)
