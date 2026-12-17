@@ -1837,22 +1837,23 @@ class RecreditTests(TestCase):
         call_command("recrediter_avent2026", str(self.puzzle.id), *args, stdout=out)
         return out.getvalue()
 
-    def test_recredit_idempotent(self):
-        # Le joueur a tapé « bon » (refusé à tort), puis « autre », puis « faux » (la réponse alors acceptée).
-        for given, ok in [("bon", False), ("autre", False), ("faux", True)]:
+    def test_recredit_chronologie_idempotent(self):
+        # « nul » (fausse, avant), « bon » (juste mais refusée à tort), puis « autre » (fausse, après la bonne
+        # réponse : n'aurait pas eu lieu) et « faux » (la réponse alors acceptée).
+        for given, ok in [("nul", False), ("bon", False), ("autre", False), ("faux", True)]:
             Submission.objects.create(user=self.user, puzzle=self.puzzle, answer=given, correct=ok)
-        attempt = Attempt.objects.create(user=self.user, puzzle=self.puzzle, errors=2, solved_at=timezone.now(),
-                                         points=scoring.compute_points(self.puzzle, [], errors=2))
+        attempt = Attempt.objects.create(user=self.user, puzzle=self.puzzle, errors=3, solved_at=timezone.now(),
+                                         points=scoring.compute_points(self.puzzle, [], errors=3))
         self.puzzle.answers = "bon"  # correction dans l'admin
         self.puzzle.save()
 
         self.assertIn("simulation", self._run())
         attempt.refresh_from_db()
-        self.assertEqual(attempt.errors, 2)  # rien écrit sans --appliquer
+        self.assertEqual(attempt.errors, 3)  # rien écrit sans --appliquer
 
         self._run("--appliquer")
         attempt.refresh_from_db()
-        self.assertEqual(attempt.errors, 1)
+        self.assertEqual(attempt.errors, 1)  # seule « nul » compte
         self.assertEqual(attempt.points, scoring.compute_points(self.puzzle, [], errors=1))
         self._run("--appliquer")  # relance : aucun changement
         attempt.refresh_from_db()
