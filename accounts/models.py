@@ -39,3 +39,28 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"Profil de {self.user}"
+
+
+class Questionnaire(models.Model):
+    """Avis de fin d'édition (une ligne par joueur et par année) et préinscription à l'édition suivante.
+
+    Vit dans `accounts` : les tables d'une édition sont supprimées avec elle, or les adresses de préinscription
+    doivent servir l'année d'après. L'e-mail n'est pas recopié dans `User.email` : il ne vaut que pour cet usage.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="questionnaires")
+    year = models.PositiveSmallIntegerField("Édition")
+    liked = models.TextField("Qu'est-ce que vous avez préféré ?", blank=True, max_length=2000)
+    to_change = models.TextField(
+        "Qu'est-ce qui vous a déplu ou que souhaiteriez-vous changer ?", blank=True, max_length=2000)
+    email = models.EmailField(
+        "Voulez-vous vous préinscrire pour l'année prochaine ?", blank=True,
+        help_text="Laissez votre e-mail pour recevoir l'annonce de la prochaine édition. Il ne servira qu'à cela.")
+    updated_at = models.DateTimeField("Envoyé le", auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["user", "year"], name="uniq_questionnaire_user_year")]
+
+    def __str__(self):
+        return f"Avis de {self.user} ({self.year})"

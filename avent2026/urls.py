@@ -11,6 +11,7 @@ urlpatterns = [
     path("puzzle/<int:puzzle_id>/", views.puzzle_view, name="puzzle"),
     path("puzzle/<int:puzzle_id>/repondre/", views.answer, name="answer"),
     path("puzzle/<int:puzzle_id>/indice/", views.reveal_hint, name="hint"),
+    path("avis/", views.survey, name="survey"),
     path("journal/", views.journal, name="journal"),
     path("classement/", views.leaderboard, name="leaderboard"),
     path("statistiques/", views.statistics, name="stats"),

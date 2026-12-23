@@ -8,7 +8,7 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Profile
+from accounts.models import Profile, Questionnaire
 
 from . import achievements, competition, humour, scoring, village
 from .models import Attempt, Hint, HintReveal, LeaderboardDay, Puzzle, Submission
@@ -1873,3 +1873,61 @@ class RecreditTests(TestCase):
         self._run("--appliquer")  # relance : inchangé
         attempt.refresh_from_db()
         self.assertEqual((attempt.errors, attempt.points), (1, scoring.compute_points(self.puzzle, [], errors=1)))
+
+
+class SurveyTests(TestCase):
+    """Questionnaire de fin : sous la dernière devinette, une fois résolue."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("alice", password="pw", email="compte@example.com")
+        self.client.force_login(self.user)
+        self.last = Puzzle.objects.create(kind="devinette", day=24, title="Fin", text="?", answers="x")
+        self.page = reverse("avent2026:puzzle", args=[self.last.id])
+        self.url = reverse("avent2026:survey")
+
+    def solve(self, puzzle=None):
+        Attempt.objects.create(user=self.user, puzzle=puzzle or self.last, solved_at=timezone.now(), points=50)
+
+    def test_only_shown_under_the_last_devinette_once_solved(self):
+        other = Puzzle.objects.create(kind="devinette", day=23, title="Avant", text="?", answers="x")
+        self.solve(other)
+        with at(24):
+            self.assertNotContains(self.client.get(reverse("avent2026:puzzle", args=[other.id])), 'id="avis"')
+            self.assertNotContains(self.client.get(self.page), 'id="avis"')
+            self.client.post(reverse("avent2026:answer", args=[self.last.id]), {"answer": "x"})
+            r = self.client.get(self.page)
+        self.assertContains(r, 'id="avis"')
+        self.assertNotContains(r, "compte@example.com")  # la préinscription est un choix explicite
+
+    def test_refused_before_solving_and_when_anonymous(self):
+        self.assertRedirects(self.client.post(self.url, {"liked": "tout"}), reverse("avent2026:home"))
+        self.client.logout()
+        self.assertEqual(self.client.post(self.url, {"liked": "tout"}).status_code, 302)
+        self.assertFalse(Questionnaire.objects.exists())
+
+    def test_save_then_update_and_withdraw_email(self):
+        self.solve()
+        with at(24):
+            r = self.client.post(self.url, {"liked": "Le village", "to_change": "", "email": "a@example.com"})
+            self.assertRedirects(r, self.page + "#avis")
+            self.assertContains(self.client.get(self.page), "votre préinscription")
+            self.client.post(self.url, {"liked": "Le village", "to_change": "Rien", "email": ""})
+            self.assertNotContains(self.client.get(self.page), "votre préinscription")
+            self.assertRedirects(self.client.get(self.url), self.page + "#avis")
+        avis = Questionnaire.objects.get()
+        self.assertEqual((avis.user, avis.year, avis.liked, avis.to_change, avis.email),
+                         (self.user, 2026, "Le village", "Rien", ""))
+
+    def test_errors_keep_the_text(self):
+        self.solve()
+        with at(24):
+            r = self.client.post(self.url, {"liked": "Mon texte", "email": "pas-un-mail"})
+            self.assertContains(r, "ne semble pas valide")
+            self.assertContains(r, "Mon texte")
+            self.assertContains(self.client.post(self.url, {}), "au moins une question")
+        self.assertFalse(Questionnaire.objects.exists())
+
+    def test_admin_list(self):
+        Questionnaire.objects.create(user=self.user, year=2026, liked="Tout", email="a@example.com")
+        self.client.force_login(User.objects.create_superuser("chef", password="pw"))
+        self.assertContains(self.client.get(reverse("admin:accounts_questionnaire_changelist")), "a@example.com")

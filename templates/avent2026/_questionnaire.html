@@ -1,0 +1,21 @@
+{# Questionnaire de fin (3 questions facultatives), sous la dernière devinette résolue. `form` : accounts.forms.QuestionnaireForm. #}
+<section class="avis" id="avis" aria-labelledby="avis-titre">
+  <h2 id="avis-titre">Votre avis en 3 questions</h2>
+  {% if form.instance.pk and not form.is_bound %}
+  <p class="notice notice--success" role="status">Merci, {% if form.instance.email %}votre avis et votre préinscription pour l'année prochaine sont enregistrés{% else %}votre avis est enregistré{% endif %}. Vous pouvez encore le modifier.</p>
+  {% else %}
+  <p class="muted">Une minute suffit, et chaque question est facultative. Seul Damien lira vos réponses.</p>
+  {% endif %}
+  {% for error in form.non_field_errors %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endfor %}
+  <form method="post" action="{% url 'avent2026:survey' %}#avis" data-chargement="Envoi de votre avis…">{% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="help" id="avis-{{ field.name }}-aide">{{ field.help_text }}</p>{% endif %}
+      {% for error in field.errors %}<p class="avis__erreur" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="btn" type="submit">{% if form.instance.pk %}Mettre à jour{% else %}Envoyer{% endif %}</button>
+  </form>
+</section>
