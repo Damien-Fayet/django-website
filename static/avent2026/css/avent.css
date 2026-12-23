@@ -193,6 +193,17 @@ video.hint__media { max-height: 60vh; background: #000; }
 .puzzle__aside .messages { margin-bottom: 1rem; }
 .puzzle__aside { scroll-margin-top: 1rem; }
 
+/* Questionnaire de fin, sous la dernière devinette résolue */
+.avis {
+  max-width: var(--lecture); margin: 2.5rem 0 0; padding: clamp(1.1rem, 3vw, 1.75rem); scroll-margin-top: 1rem;
+  border: 1px solid var(--filet); border-radius: var(--r-panel); background: var(--papier);
+}
+.avis h2 { margin-bottom: .35rem; }
+.avis form { margin: 0; }
+.avis textarea.input { display: block; min-height: 5.5rem; resize: vertical; }
+.avis [aria-invalid="true"] { border-color: var(--baie); }
+.avis__erreur { margin: .4rem 0 0; font-size: .875rem; color: var(--baie); }
+
 /* Média de l'énoncé (image ou vidéo) : contour très léger et adouci (coins arrondis, trait fin, ombre douce).
    Un clic sur l'image l'ouvre en grand. */
 .statement__figure, .statement__video, .statement__link { position: relative; display: block; margin: 0 0 1.25rem; color: inherit; }

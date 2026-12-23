@@ -13,6 +13,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.forms import QuestionnaireForm
+from accounts.models import Questionnaire
 from accounts.utils import client_ip, family_user_ids, is_family
 
 from . import achievements, competition, humour, scoring, stats, suivi, village
@@ -173,7 +175,7 @@ def _finished(user):
     return solved == len(final_ids)
 
 
-def _puzzle_context(request, puzzle):
+def _puzzle_context(request, puzzle, survey_form=None):
     attempt = Attempt.objects.filter(user=request.user, puzzle=puzzle).first()
     hints = list(puzzle.hints.all())
     revealed_ids = set(HintReveal.objects.filter(user=request.user, hint__puzzle=puzzle).values_list("hint_id", flat=True))
@@ -191,7 +193,10 @@ def _puzzle_context(request, puzzle):
     else:
         rank = None if request.user.is_staff else competition.next_rank(puzzle)
     step, steps = _step_of(puzzle)
+    if survey_form is None and solved and _is_last_devinette(puzzle):
+        survey_form = QuestionnaireForm(instance=_questionnaire(request.user))
     return {
+        "survey_form": survey_form,  # questionnaire de fin, seulement sous la dernière devinette résolue
         "puzzle": puzzle, "attempt": attempt, "solved": solved,
         "revealed_hints": revealed, "next_hint": next_hint, "hint_count": len(hints),
         "tries": tries, "max_points": scoring.puzzle_base_points(puzzle),
@@ -208,6 +213,16 @@ def _puzzle_context(request, puzzle):
         # Le fragment d'histoire n'est envoyé au template qu'une fois le puzzle résolu.
         "story": puzzle.story if attempt and attempt.solved else "",
     }
+
+
+def _is_last_devinette(puzzle):
+    return puzzle.kind == Puzzle.DEVINETTE and puzzle.day == village.FINAL_DAYS[Puzzle.DEVINETTE]
+
+
+def _questionnaire(user):
+    """L'avis déjà envoyé par le joueur pour cette édition, sinon un avis vide (non enregistré)."""
+    return (Questionnaire.objects.filter(user=user, year=scoring.YEAR).first()
+            or Questionnaire(user=user, year=scoring.YEAR))
 
 
 def _locks(request, puzzle):
@@ -309,6 +324,28 @@ def answer(request, puzzle_id):
     for fait in achievements.new_for(request.user, before):
         messages.success(request, f"Haut-fait débloqué : {fait.name}. {fait.description}")
     return _back_to_answer(puzzle)
+
+
+@login_required
+def survey(request):
+    """Questionnaire de fin, affiché sous la dernière devinette une fois résolue. Un second envoi corrige le premier.
+
+    En GET (rechargement après une erreur, lien partagé), on renvoie vers le formulaire de la page de la devinette."""
+    puzzle = Puzzle.objects.filter(kind=Puzzle.DEVINETTE, day=village.FINAL_DAYS[Puzzle.DEVINETTE],
+                                   attempts__user=request.user, attempts__solved_at__isnull=False).first()
+    if puzzle is None:
+        messages.info(request, "Le questionnaire s'ouvre une fois la dernière devinette résolue.")
+        return redirect("avent2026:home")
+    if request.method == "POST":
+        form = QuestionnaireForm(request.POST, instance=_questionnaire(request.user))
+        if not form.is_valid():
+            return render(request, "avent2026/puzzle.html", _puzzle_context(request, puzzle, form))
+        try:
+            with transaction.atomic():
+                form.save()
+        except IntegrityError:  # double envoi simultané : l'autre requête a créé la ligne entre-temps
+            QuestionnaireForm(request.POST, instance=_questionnaire(request.user)).save()
+    return redirect(reverse("avent2026:puzzle", args=[puzzle.id]) + "#avis")
 
 
 @login_required

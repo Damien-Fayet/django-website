@@ -109,6 +109,7 @@
             {% if following.unlocked %}<li><a href="{% url 'avent2026:puzzle' following.id %}">{% if following.done %}Revoir{% else %}Passer à{% endif %} « {{ following.title }} »</a></li>
             {% else %}<li class="muted">Prochain {% if puzzle.kind == "enigme" %}verrou{% else %}puzzle de cette piste{% endif %} : le {{ following.date|date:"l j F" }} à {{ following.hour }} h.</li>{% endif %}
           {% endif %}
+          {% if survey_form %}<li><a href="#avis">{% if survey_form.instance.pk %}Revoir votre avis{% else %}Donner votre avis en 3 questions{% endif %}</a></li>{% endif %}
           <li><a href="{% url 'avent2026:home' %}">Retour à la carte</a></li>
         </ul>
       {% else %}
@@ -151,6 +152,7 @@
     {% endif %}
   </div>
 </div>
+{% if survey_form %}{% include "avent2026/_questionnaire.html" with form=survey_form %}{% endif %}
 
 <script>
   // Les images placées dans l'énoncé (HTML de l'admin) s'agrandissent aussi (zoom.js).

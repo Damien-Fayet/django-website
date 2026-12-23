@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 
-from .models import LoginEvent, Profile
+from .models import LoginEvent, Profile, Questionnaire
 
 
 @admin.register(LoginEvent)
@@ -12,6 +12,26 @@ class LoginEventAdmin(admin.ModelAdmin):
     list_display = ("user", "at", "ip")
     list_filter = ("user",)
     date_hierarchy = "at"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Questionnaire)
+class QuestionnaireAdmin(admin.ModelAdmin):
+    """Avis de fin d'édition et préinscriptions, en lecture seule (la suppression reste possible, sur demande du joueur)."""
+
+    list_display = ("user", "year", "liked", "to_change", "preinscription", "updated_at")
+    list_filter = ("year", ("email", admin.EmptyFieldListFilter))
+    search_fields = ("user__username", "email", "liked", "to_change")
+    list_select_related = ("user",)
+
+    @admin.display(description="Préinscription (e-mail)", ordering="email")
+    def preinscription(self, obj):
+        return obj.email or "—"
 
     def has_add_permission(self, request):
         return False

@@ -2,6 +2,8 @@ from django.contrib.auth.forms import UserCreationForm
 from django import forms
 from django.contrib.auth.models import User
 
+from .models import Questionnaire
+
         
 class UserRegisterForm(UserCreationForm):
     username = forms.CharField( 
@@ -54,3 +56,25 @@ class UserRegisterForm(UserCreationForm):
         self.error_messages = {
             'password_mismatch': 'Les deux mots de passe ne correspondent pas.',
         }
+
+
+class QuestionnaireForm(forms.ModelForm):
+    """Trois questions, toutes facultatives, mais un envoi entièrement vide est refusé (sauf pour tout effacer)."""
+
+    class Meta:
+        model = Questionnaire
+        fields = ["liked", "to_change", "email"]
+        widgets = {
+            "liked": forms.Textarea(attrs={"class": "input", "rows": 3}),
+            "to_change": forms.Textarea(attrs={"class": "input", "rows": 3}),
+            "email": forms.EmailInput(attrs={
+                "class": "input", "autocomplete": "email", "placeholder": "votre.email@exemple.com",
+                "aria-describedby": "avis-email-aide"}),
+        }
+        error_messages = {"email": {"invalid": "Cette adresse e-mail ne semble pas valide."}}
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk is None and not self.errors and not any(data.get(name) for name in self.fields):
+            raise forms.ValidationError("Répondez à au moins une question avant d'envoyer.")
+        return data
